@@ -1,0 +1,503 @@
+openapi: "3.0.3"
+info:
+  title: StatusHub API
+  version: "1.0.0"
+  description: Unified status page and incident management service API
+
+servers:
+  - url: /api/v1
+
+paths:
+  /services:
+    get:
+      summary: List all services
+      operationId: listServices
+      tags: [Services]
+      parameters:
+        - name: status
+          in: query
+          schema:
+            $ref: "#/components/schemas/ServiceStatus"
+      responses:
+        "200":
+          description: List of services
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Service"
+    post:
+      summary: Create a service
+      operationId: createService
+      tags: [Services]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ServiceCreate"
+      responses:
+        "201":
+          description: Service created
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: "#/components/schemas/Service"
+
+  /services/{serviceId}:
+    parameters:
+      - name: serviceId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    get:
+      summary: Get a service
+      operationId: getService
+      tags: [Services]
+      responses:
+        "200":
+          description: Service details
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: "#/components/schemas/Service"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    patch:
+      summary: Update a service
+      operationId: updateService
+      tags: [Services]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ServiceUpdate"
+      responses:
+        "200":
+          description: Service updated
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: "#/components/schemas/Service"
+    delete:
+      summary: Delete a service
+      operationId: deleteService
+      tags: [Services]
+      responses:
+        "204":
+          description: Service deleted
+
+  /incidents:
+    get:
+      summary: List incidents
+      operationId: listIncidents
+      tags: [Incidents]
+      parameters:
+        - name: status
+          in: query
+          schema:
+            $ref: "#/components/schemas/IncidentStatus"
+        - name: service_id
+          in: query
+          schema:
+            type: string
+            format: uuid
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 50
+            maximum: 100
+        - name: offset
+          in: query
+          schema:
+            type: integer
+            default: 0
+      responses:
+        "200":
+          description: List of incidents
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Incident"
+                  pagination:
+                    $ref: "#/components/schemas/Pagination"
+    post:
+      summary: Create an incident
+      operationId: createIncident
+      tags: [Incidents]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/IncidentCreate"
+      responses:
+        "201":
+          description: Incident created
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: "#/components/schemas/Incident"
+
+  /incidents/{incidentId}:
+    parameters:
+      - name: incidentId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    get:
+      summary: Get an incident with updates
+      operationId: getIncident
+      tags: [Incidents]
+      responses:
+        "200":
+          description: Incident details
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: "#/components/schemas/IncidentDetail"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    patch:
+      summary: Update an incident
+      operationId: updateIncident
+      tags: [Incidents]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/IncidentUpdate"
+      responses:
+        "200":
+          description: Incident updated
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: "#/components/schemas/Incident"
+
+  /incidents/{incidentId}/updates:
+    parameters:
+      - name: incidentId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    get:
+      summary: List updates for an incident
+      operationId: listIncidentUpdates
+      tags: [Incident Updates]
+      responses:
+        "200":
+          description: List of updates
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/IncidentUpdateEntry"
+    post:
+      summary: Add a status update to an incident
+      operationId: createIncidentUpdate
+      tags: [Incident Updates]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/IncidentUpdateCreate"
+      responses:
+        "201":
+          description: Update created
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: "#/components/schemas/IncidentUpdateEntry"
+
+  /status-page:
+    get:
+      summary: Public status page data
+      operationId: getStatusPage
+      tags: [Status Page]
+      description: Returns aggregated status for all services and recent incidents for the public dashboard
+      responses:
+        "200":
+          description: Status page data
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: "#/components/schemas/StatusPage"
+
+components:
+  responses:
+    NotFound:
+      description: Resource not found
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+
+  schemas:
+    ServiceStatus:
+      type: string
+      enum: [operational, degraded_performance, partial_outage, major_outage, maintenance]
+
+    ServiceCreate:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+          maxLength: 120
+        description:
+          type: string
+          maxLength: 500
+        status:
+          $ref: "#/components/schemas/ServiceStatus"
+          default: operational
+        group:
+          type: string
+          maxLength: 80
+          description: Logical grouping (e.g. "Compute", "Networking")
+        show_on_status_page:
+          type: boolean
+          default: true
+
+    ServiceUpdate:
+      type: object
+      properties:
+        name:
+          type: string
+          maxLength: 120
+        description:
+          type: string
+          maxLength: 500
+        status:
+          $ref: "#/components/schemas/ServiceStatus"
+        group:
+          type: string
+          maxLength: 80
+        show_on_status_page:
+          type: boolean
+
+    Service:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        description:
+          type: string
+        status:
+          $ref: "#/components/schemas/ServiceStatus"
+        group:
+          type: string
+        show_on_status_page:
+          type: boolean
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+
+    IncidentSeverity:
+      type: string
+      enum: [minor, major, critical]
+
+    IncidentStatus:
+      type: string
+      enum: [investigating, identified, monitoring, resolved, postmortem]
+
+    IncidentCreate:
+      type: object
+      required: [title, severity, service_ids]
+      properties:
+        title:
+          type: string
+          maxLength: 200
+        severity:
+          $ref: "#/components/schemas/IncidentSeverity"
+        service_ids:
+          type: array
+          items:
+            type: string
+            format: uuid
+          minItems: 1
+        initial_update:
+          type: object
+          description: First status update body for the incident
+          required: [body]
+          properties:
+            body:
+              type: string
+              maxLength: 5000
+            status:
+              $ref: "#/components/schemas/IncidentStatus"
+              default: investigating
+
+    IncidentUpdate:
+      type: object
+      properties:
+        title:
+          type: string
+          maxLength: 200
+        severity:
+          $ref: "#/components/schemas/IncidentSeverity"
+        status:
+          $ref: "#/components/schemas/IncidentStatus"
+        service_ids:
+          type: array
+          items:
+            type: string
+            format: uuid
+
+    Incident:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+        severity:
+          $ref: "#/components/schemas/IncidentSeverity"
+        status:
+          $ref: "#/components/schemas/IncidentStatus"
+        service_ids:
+          type: array
+          items:
+            type: string
+            format: uuid
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+        resolved_at:
+          type: string
+          format: date-time
+          nullable: true
+
+    IncidentDetail:
+      allOf:
+        - $ref: "#/components/schemas/Incident"
+        - type: object
+          properties:
+            updates:
+              type: array
+              items:
+                $ref: "#/components/schemas/IncidentUpdateEntry"
+
+    IncidentUpdateCreate:
+      type: object
+      required: [body, status]
+      properties:
+        body:
+          type: string
+          maxLength: 5000
+        status:
+          $ref: "#/components/schemas/IncidentStatus"
+
+    IncidentUpdateEntry:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        incident_id:
+          type: string
+          format: uuid
+        body:
+          type: string
+        status:
+          $ref: "#/components/schemas/IncidentStatus"
+        created_at:
+          type: string
+          format: date-time
+
+    StatusPage:
+      type: object
+      properties:
+        overall_status:
+          $ref: "#/components/schemas/ServiceStatus"
+        services:
+          type: array
+          items:
+            $ref: "#/components/schemas/Service"
+        active_incidents:
+          type: array
+          items:
+            $ref: "#/components/schemas/IncidentDetail"
+        recent_resolved:
+          type: array
+          description: Incidents resolved in the last 7 days
+          items:
+            $ref: "#/components/schemas/Incident"
+
+    Pagination:
+      type: object
+      properties:
+        total:
+          type: integer
+        limit:
+          type: integer
+        offset:
+          type: integer
+
+    Error:
+      type: object
+      properties:
+        error:
+          type: object
+          properties:
+            code:
+              type: string
+            message:
+              type: string
